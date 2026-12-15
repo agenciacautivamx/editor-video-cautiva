@@ -38,6 +38,8 @@ Lee si cada frase tiene sentido, no solo si se repite. Si falta un "no" o la per
 
 Si la duda es una sola palabra ("sin que" o "así que"), transcribe ese pedazo solo y mira el sonido antes de quitar la frase.
 
+El conteo "3, 2, 1" para retomar se queda pegado al final de la frase anterior y el transcriptor lo oculta alargando la siguiente palabra. Una palabra de más de 0.9 s al lado de un corte: escúchala aparte.
+
 ## Esconder un corte
 
 Si hay que quitar una frase trabada, corta en el silencio y pon encima una toma a pantalla completa que empiece antes del corte y termine después. La transcripción corrige sola los tropiezos: si el usuario oye uno, confía en su oído y quita la frase.

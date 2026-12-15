@@ -2,9 +2,9 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy", "opencv-python-headless"]
 # ///
-"""Deja listo el corte para animar.   uv run preparar.py carpeta_proyecto [--luz original|calida|teal|grafito] [--sin-persona] [--solo-recorte] [--solo-color]
+"""Deja listo el corte para animar.   uv run preparar.py carpeta_proyecto [--luz original|calida|teal|grafito|rosa] [--sin-persona] [--solo-recorte] [--solo-color]
 Crea cuadros/ (fondo), persona/ (persona con color corregido), mascara/ y pista.json (posición de la cabeza en cada cuadro).
---luz calida: convierte un set azul en ámbar sin tocar piel ni ropa. --luz teal o grafito: set azul a verde azulado o a gris neutro de cine, con halo detrás."""
+--luz calida: convierte un set azul en ámbar sin tocar piel ni ropa. --luz teal, grafito o rosa: set azul a verde azulado, gris neutro de cine o rosa, con halo detrás."""
 import sys
 from concurrent.futures import ThreadPoolExecutor as Pool
 import numpy as np, cv2
@@ -28,7 +28,7 @@ def base():
         for d, c in (("cuadros", "fondo"), ("persona", "persona")): run([ff(), "-v", "error", "-y", "-i", "orig/%04d.png", "-vf", f"lut3d={c}.cube", "-q:v", "2", f"{d}/%04d.jpg"], cwd=P)
     else:
         for d in ("cuadros", "persona"): run([ff(), "-v", "error", "-y", "-i", "orig/%04d.png", "-q:v", "2", f"{d}/%04d.jpg"], cwd=P)
-TONOS = {"teal": ([.80, .72, .10], [.50, .55, .45]), "grafito": ([.47, .42, .39], [.40, .39, .40])}      # color de la pared y del halo (B, G, R)
+TONOS = {"teal": ([.80, .72, .10], [.50, .55, .45]), "grafito": ([.47, .42, .39], [.40, .39, .40]), "rosa": ([.52, .17, .80], [.60, .46, .86])}      # color de la pared y del halo (B, G, R)
 def teal():
     """separa el set por su tono azul (no por recorte: así la orilla no tiembla), lo vuelve verde azulado y le pone un halo detrás de la persona"""
     h, w = C["h"], C["w"]; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); d = np.sqrt(((xx / w - .48) / .52) ** 2 + ((yy / h - .375) / .323) ** 2); halo = np.exp(-d * d * 1.5)[..., None]; cae = np.clip(1.08 - .62 * np.clip(d - .35, 0, 2), .10, 1)[..., None]

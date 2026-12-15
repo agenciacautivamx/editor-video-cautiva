@@ -55,6 +55,14 @@ Sirve para servicios que se explican paso a paso, médicos y tecnología. Se ve 
 - El llamado final se escribe solo dentro de una caja de mensaje con botón de enviar.
 - Cada palabra fuerte se queda al menos 0.6 s a la vista.
 
+## H. Pop de campaña (comentar la campaña de una marca)
+
+- El set toma el color de la campaña (`--luz rosa` para set azul) y las letras imitan su logo: calcomanía con borde grueso y degradado.
+- Páginas del mismo color que la foto oficial del producto, con trama de puntos: la foto se funde sin recortarla.
+- Fotos horizontales o chicas van dentro de un marco, como televisor. A pantalla completa solo las grandes, con acercamiento lento y un encuadre distinto cada vez.
+- Solo fotos de la sala de prensa de la marca o imágenes publicadas por ella; avisa su origen. Revisa la fecha: si la campaña ya pasó, dilo antes de publicar.
+- Una página no debe deslizarse si la toma anterior también tapaba a la persona: se asoma un instante.
+
 ## Errores que ya nos corrigieron
 
 | Pasó | Qué hacer |
