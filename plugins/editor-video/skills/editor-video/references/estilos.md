@@ -45,6 +45,16 @@ Sirve para anuncios de servicio que nombran giros o resultados. Una palabra clav
 - Remates al frente: negra más manuscrita (`"g"`). Una sola frase borrosa que cruza la pantalla.
 - `--luz grafito` vuelve gris neutro un set azul. En sets de otro color solo oscurece las orillas.
 
+## G. Editorial limpio con páginas
+
+Sirve para servicios que se explican paso a paso, médicos y tecnología. Se ve elegante y descansa la vista entre tomas oscuras.
+
+- Se alternan tres planos: toma real a pantalla completa, persona en su set y `pagina()` lisa en marfil o en un color de la marca.
+- En la página: línea chica en mayúsculas ligeras (`"l"`), remate manuscrito (`"g"`) y una sola idea visual: ventana redondeada con la persona, celular, calendario, contador o días de la semana.
+- `cristal()` para avisos y mensajes. Los mensajes inventados son ilustraciones: nada de nombres ni datos que parezcan de un paciente real.
+- El llamado final se escribe solo dentro de una caja de mensaje con botón de enviar.
+- Cada palabra fuerte se queda al menos 0.6 s a la vista.
+
 ## Errores que ya nos corrigieron
 
 | Pasó | Qué hacer |

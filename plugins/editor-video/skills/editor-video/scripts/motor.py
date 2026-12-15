@@ -31,6 +31,7 @@ L_ = "~/Library/Fonts/HelveticaNeueLTStd"
 LETRAS = {"b": [L_ + "Bd.otf", ("Helvetica Neue", 700, 0), ("Arial", 700, 0)], "k": [L_ + "Blk.otf", ("Helvetica Neue", 700, 0), ("Arial Black", 900, 0), ("Arial", 700, 0)],
           "ki": [L_ + "BlkIt.otf", ("Helvetica Neue", 700, 1), ("Arial", 700, 1)], "c": [L_ + "BlkCn.otf", ("Helvetica Neue", 900, 0, 3), ("Impact", 400, 0)],
           "s": [("Baskerville", 600, 1), ("Georgia", 700, 1), ("Times New Roman", 700, 1)], "x": [L_ + "HvEx.otf", ("Helvetica Neue", 800, 0), ("Arial Black", 900, 0)], "xl": [L_ + "MdEx.otf", ("Helvetica Neue", 500, 0), ("Arial", 400, 0)],
+          "l": [L_ + "Lt.otf", ("Helvetica Neue", 300, 0), ("Segoe UI", 300, 0), ("Arial", 400, 0)],
           "g": [("Snell Roundhand", 700, 0), ("Segoe Script", 700, 0), ("Georgia", 700, 1)],
           "m": [("Menlo", 700, 0), ("Consolas", 700, 0), ("Courier New", 700, 0)]}
 TF = {k: buscar(([MARCA["fuentes"][k]] if MARCA["fuentes"].get(k) else []) + v) for k, v in LETRAS.items()}   # b negrita, k extra negra, ki extra negra cursiva, c condensada, s serif cursiva, m mono
@@ -47,7 +48,7 @@ def eo(x): x = min(1, max(0, x)); return 1 - (1 - x) ** 4
 def back(x): x = min(1, max(0, x)); c = 1.9; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
 def P(col, a=1., **k):
     p = skia.Paint(AntiAlias=True, Color=col, **k); p.setAlphaf(max(0, min(1, a)) * skia.ColorGetA(col) / 255); return p
-TRK = {"b": -.03, "k": -.04, "ki": -.045, "c": -.01, "s": -.02, "m": -.02, "g": 0, "x": -.035, "xl": -.045}
+TRK = {"b": -.03, "k": -.04, "ki": -.045, "c": -.01, "s": -.02, "m": -.02, "g": 0, "l": .01, "x": -.035, "xl": -.045}
 def glyphs(txt, f, size):
     fo = font(f, size); adv = fo.getWidths(fo.textToGlyphs(txt)); xs = [0]
     for a in adv: xs.append(xs[-1] + a + TRK[f] * size)
@@ -340,6 +341,20 @@ def toma(c, t):
     a, b, k, u = x; im = clip(k, t - a + u); e = eo((t - a) / .3); bl = 26 * (1 - e) ** 2; z = max(W / im.width(), H / im.height()) * (1.03 + .09 * (1 - e) + .035 * (t - a)); w, h = im.width() * z, im.height() * z
     c.drawColor(skia.ColorBLACK); c.drawImageRect(im, skia.Rect.MakeXYWH((W - w) / 2, (H - h) / 2, w, h), skia.SamplingOptions(skia.CubicResampler.Mitchell()), skia.Paint(ImageFilter=skia.ImageFilters.Blur(bl, .01)) if bl > .6 else skia.Paint())
     q = skia.Paint(); q.setShader(skia.GradientShader.MakeLinear([(0, 600), (0, H)], [skia.Color(0, 0, 0, o) for o in (0, 22, 90, 150, 205)], [0, .14, .32, .5, 1])); c.drawRect(skia.Rect.MakeWH(W, H), q); return True
+SUAVE = skia.SamplingOptions(skia.CubicResampler.Mitchell())
+MARFIL, TINTA = skia.Color(247, 244, 236), skia.Color(24, 30, 26)
+def cristal(c, x, y, w, h, a=1, r=34, col=skia.Color(252, 252, 249), op=.95):
+    """tarjeta clara con sombra suave"""
+    R = skia.Rect.MakeXYWH(x, y, w, h); c.drawRoundRect(R.makeOffset(0, 16), r, r, P(skia.ColorBLACK, .30 * a, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 26))); c.drawRoundRect(R, r, r, P(col, op * a))
+def pagina(c, t, n, a, b, caja=(170, 700, 740, 780), fondo=MARFIL, foco=(540, 620), zoom_=1.0, otra=None):
+    """página lisa que entra de abajo, con la persona viva dentro de una ventana redondeada (caja = x, y, ancho, alto; None = sin ventana; otra = imagen de clip() en lugar de la persona). Va en FR, sin recorte"""
+    if not a <= t < b: return False
+    e = eo((t - a) / .42); c.save(); c.clipRect(skia.Rect.MakeLTRB(0, H * (1 - e), W, H)); c.drawColor(fondo); c.restore()
+    if caja:
+        x, y, w, h = caja; q = eo((t - a - .06) / .55); im = otra or img(rgba(rd("cuadros", "jpg", n))); W2, H2 = im.width(), im.height(); k = max(w / W2, h / H2) * zoom_ * (1.12 - .08 * q + .02 * (t - a)); y += 260 * (1 - q); R = skia.Rect.MakeXYWH(x, y, w, h)
+        c.drawRoundRect(R.makeOffset(0, 22), 56, 56, P(skia.ColorBLACK, .28 * q, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 34))); c.save(); c.clipRRect(skia.RRect.MakeRectXY(R, 56, 56), True)
+        ox = min(x, max(x + w - W2 * k, x + w / 2 - foco[0] * k)); oy = min(y, max(y + h - H2 * k, y + h / 2 - foco[1] * k)); c.drawImageRect(im, skia.Rect.MakeXYWH(ox, oy, W2 * k, H2 * k), SUAVE); c.restore()
+    return True
 # ---- valores que escenas.py puede cambiar ----
 TOMAS = []      # [(entra, sale, "clip", segundo del clip)] video real a pantalla completa
 CREMA = []      # [(inicio, fin, id)] escenas con recorte en blanco y negro sobre papel crema
@@ -362,7 +377,6 @@ def rd(d, ext, n, flag=cv2.IMREAD_COLOR):
     f = src(n); a = int(f); w = f - a; x = cv2.imread(str(PROY / f"{d}/{a + 1:04d}.{ext}"), flag)
     if x is None: return np.zeros((H, W) if flag == 0 else (H, W, 3), np.uint8)
     return x if w < .02 or a + 2 > NF else cv2.addWeighted(x, 1 - w, cv2.imread(str(PROY / f"{d}/{a + 2:04d}.{ext}"), flag), w, 0)
-SUAVE = skia.SamplingOptions(skia.CubicResampler.Mitchell())
 def estado(n):
     f_ = src(n); a_ = int(f_); w_ = f_ - a_; b_ = min(NF - 1, a_ + 1); t = n / FPS; top, hx = [TR[a_][q] * (1 - w_) + TR[b_][q] * w_ for q in (0, 1)]
     k = max(j for j, (a, _) in enumerate(CAM) if t >= a - 1e-6); t0, z = CAM[k]; t1 = CAM[k + 1][0] if k + 1 < len(CAM) else DUR

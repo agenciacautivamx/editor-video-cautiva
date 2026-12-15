@@ -29,6 +29,8 @@ Usa `titulo` para todo lo que va detrás de la cabeza: mide las letras reales, s
 |---|---|
 | `bloque(c,t,lineas,y,fin,curva=,sube=,aire=30)` | Letra ancha plateada, letra por letra. `lineas=[([(seg,"palabra")],"x" o "xl",tamaño,corrimiento)]` |
 | `letra_video(c,t,entra,fin,"PALABRA",y,imagen,tam,letra,fit=,alto=,tinte=)` | Palabra gigante rellena con video o foto, detrás de la persona |
+| `pagina(c,t,n,entra,sale,caja=,fondo=,otra=)` | Página lisa con la persona, o un clip, en ventana redondeada. Va en `FR`; no usa recorte |
+| `cristal(c,x,y,w,h,a)` | Tarjeta clara con sombra |
 | `titulo(c,t,chica,grande,letra,color,fin,hx,top,gold=1,glow=)` | Línea chica + palabra fuerte, sin tocarse. `chica` puede ir vacía |
 | `line(c,t,[(seg,"palabra")],letra,tam,y,color,fin,x=,fit=,rot=,gold=1,glow=color,outline=True,shadow=)` | Línea sincronizada palabra por palabra |
 | `orbit(c,t,[(seg,"pal")],hx,top,fin,size=)` | Palabras que nacen detrás de la cabeza y se alejan |
