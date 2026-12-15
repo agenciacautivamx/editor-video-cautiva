@@ -20,7 +20,7 @@ Al usarla por primera vez pregunta qué quieres conectar. Todo es opcional.
 
 ## Instalar
 
-El repositorio es privado: primero acepta la invitación de GitHub que te llegó por correo.
+El repositorio es público: no necesitas invitación ni cuenta de GitHub para descargarlo.
 
 ### Opción 1. Pídeselo a Claude (la más fácil)
 
@@ -40,8 +40,6 @@ bash instalar.sh
 En Windows, copia la carpeta `plugins/editor-video/skills/editor-video` dentro de `C:\Users\TU_USUARIO\.claude\skills\`.
 
 ### Opción 3. Como plugin en Claude Code
-
-Necesita que tu equipo ya tenga acceso a GitHub.
 
 ```
 /plugin marketplace add agenciacautivamx/editor-video-cautiva
