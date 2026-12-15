@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: toma-repetida
+expected_outcome: |
+  Se queda con la última toma completa y verifica el corte terminado.

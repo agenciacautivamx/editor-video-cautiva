@@ -1,0 +1,8 @@
+{
+  "name": "cautiva",
+  "description": "Herramientas de Agencia Cautiva para Claude",
+  "owner": { "name": "Agencia Cautiva" },
+  "plugins": [
+    { "name": "editor-video", "source": "./plugins/editor-video", "description": "Edita reels y videos con After Effects, Premiere y animación propia." }
+  ]
+}

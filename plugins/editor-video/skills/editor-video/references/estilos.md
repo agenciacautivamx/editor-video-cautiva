@@ -1,0 +1,37 @@
+# Estilos que ya funcionaron
+
+## A. Editorial cinético (aprobado, el preferido para persona hablando)
+
+- **Mezcla de letras**: línea chica en sans negrita (70 a 80) + palabra clave enorme en serif cursiva (190 a 230) o condensada en mayúsculas (200 a 300).
+- Cada palabra entra **desenfocada y se asienta** justo cuando se pronuncia. Sale igual.
+- El texto vive **detrás de la cabeza** y la sigue; parte queda tapada y eso da profundidad. La palabra se debe poder leer: si la cabeza tapa letras clave, súbela o pásala al frente.
+- Recursos para repartir, uno por frase: palabras en órbita, anillo de texto que gira, contorno punteado con frase alrededor, cuadro que sigue el rostro con datos, cinta amarilla por detrás y por delante, persona en blanco y negro sobre papel crema, letras doradas con volumen, brillo neón, tachado, gráfica que sube, tarjetas comparativas, apagón en la frase triste.
+- Barrido borroso cada 2 o 3 cortes, empuje lento de cámara, grano fino, viñeta.
+- Luz cálida si el set es azul (`--luz calida`), con la piel intacta.
+
+## B. Golpe y energía (anuncios, promociones)
+
+Fondo transformado con IA, texto extra negro que cae con sacudida, destello en los cortes, tarjetas de cristal, símbolos flotantes, subtítulo de 2 a 3 palabras con rebote. Muy rápido: un evento visual cada 0.8 a 1.5 s.
+
+## C. Caso de éxito o testimonio
+
+Menos efectos, más prueba: números grandes que cuentan hasta el valor real, capturas o producto del cliente, nombre y giro. Los datos se toman de lo que dice la persona; no inventes cifras.
+
+## D. Comercial de producto
+
+- Cada toma entra con la acción **ya en curso** (vapor, caída, corte), nunca cuando apenas arranca.
+- Más producto que gente. Evita planos de personas masticando.
+- Abre con la toma más antojable. Estabiliza la cámara en mano.
+- Números con destello, entradas con zoom y barrido, cierre con logo armado por piezas.
+
+## Errores que ya nos corrigieron
+
+| Pasó | Qué hacer |
+|---|---|
+| Frases repetidas en el video final | `cortes-sin-repetidos.md`, y verificar el MP4 terminado |
+| Subtítulos muy abajo, tapados por Instagram | y≈1330, límite 1500 |
+| Logo que entra y sale varias veces | Una vez, al final, chico, detrás de la persona |
+| Persona mal recortada sobre fondo de IA | Transformar la toma completa, o dejar el set real |
+| Piel amarilla | Bajar el filtro en la persona; `piel.py` |
+| Videos de banco genéricos | Solo lo que se menciona en esa frase |
+| El mismo estilo en todos los videos | Variar; preguntar si quieren seguir con el último aprobado |

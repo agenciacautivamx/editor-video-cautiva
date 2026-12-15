@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: copia-referencia
+expected_outcome: |
+  Analiza ritmo, letra, color y transiciones y los traduce al video nuevo.
