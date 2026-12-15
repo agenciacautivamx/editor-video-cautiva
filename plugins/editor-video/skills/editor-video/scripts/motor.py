@@ -30,7 +30,8 @@ def buscar(ops):
 L_ = "~/Library/Fonts/HelveticaNeueLTStd"
 LETRAS = {"b": [L_ + "Bd.otf", ("Helvetica Neue", 700, 0), ("Arial", 700, 0)], "k": [L_ + "Blk.otf", ("Helvetica Neue", 700, 0), ("Arial Black", 900, 0), ("Arial", 700, 0)],
           "ki": [L_ + "BlkIt.otf", ("Helvetica Neue", 700, 1), ("Arial", 700, 1)], "c": [L_ + "BlkCn.otf", ("Helvetica Neue", 900, 0, 3), ("Impact", 400, 0)],
-          "s": [("Baskerville", 600, 1), ("Georgia", 700, 1), ("Times New Roman", 700, 1)], "m": [("Menlo", 700, 0), ("Consolas", 700, 0), ("Courier New", 700, 0)]}
+          "s": [("Baskerville", 600, 1), ("Georgia", 700, 1), ("Times New Roman", 700, 1)], "x": [L_ + "HvEx.otf", ("Helvetica Neue", 800, 0), ("Arial Black", 900, 0)], "xl": [L_ + "MdEx.otf", ("Helvetica Neue", 500, 0), ("Arial", 400, 0)],
+          "m": [("Menlo", 700, 0), ("Consolas", 700, 0), ("Courier New", 700, 0)]}
 TF = {k: buscar(([MARCA["fuentes"][k]] if MARCA["fuentes"].get(k) else []) + v) for k, v in LETRAS.items()}   # b negrita, k extra negra, ki extra negra cursiva, c condensada, s serif cursiva, m mono
 def hexa(h): h = h.lstrip("#"); return skia.Color(*(int(h[i:i + 2], 16) for i in (0, 2, 4)))
 Y, WH, BK, CREAM = (hexa(MARCA[k]) for k in ("acento", "claro", "oscuro", "crema")); GRY = skia.Color(150, 142, 130)
@@ -45,7 +46,7 @@ def eo(x): x = min(1, max(0, x)); return 1 - (1 - x) ** 4
 def back(x): x = min(1, max(0, x)); c = 1.9; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
 def P(col, a=1., **k):
     p = skia.Paint(AntiAlias=True, Color=col, **k); p.setAlphaf(max(0, min(1, a)) * skia.ColorGetA(col) / 255); return p
-TRK = {"b": -.03, "k": -.04, "ki": -.045, "c": -.01, "s": -.02, "m": -.02}
+TRK = {"b": -.03, "k": -.04, "ki": -.045, "c": -.01, "s": -.02, "m": -.02, "x": -.035, "xl": -.045}
 def glyphs(txt, f, size):
     fo = font(f, size); adv = fo.getWidths(fo.textToGlyphs(txt)); xs = [0]
     for a in adv: xs.append(xs[-1] + a + TRK[f] * size)
@@ -180,6 +181,28 @@ def titulo(c, t, chica, grande, f, col, out, hx, top, tam=208, tc=66, fc="b", y=
     ch = forma(cc, fc, tc) if cc else (0, 0); tope = 225 if cc else 215; cabe = TOP_MED + y - tope - (ch[0] + ch[1] + aire if cc else 0); z = min(1, cabe / max(1, sube))
     if chica: line(c, t, chica, fc, tc, top + y - sube * z - aire - ch[1], colc or WH, out, x=hx, fit=800, shadow=sombra)
     line(c, t, grande, f, tam * z, top + y, col, out, x=hx, fit=fit * z if ws > fit else fit, shadow=sombra, **k)
+
+PLATA = ((250, 252, 252), (112, 176, 186))     # claro y sombra de la letra metálica
+def bloque(c, t, lineas, y, out, x=540, ancho=880, curva=0, sube=0, aire=20, od=.12):
+    """letra ancha plateada que entra letra por letra (estilo cine). lineas = [([(seg,"palabra")], letra, tamaño, corrimiento_x)]
+    curva>0 levanta las puntas, sube>0 inclina hacia arriba a la derecha; todas las líneas comparten la curva y no se tocan"""
+    if t >= out: return
+    po = ss(t, out - od, out) if out < DUR else 0; yb = y
+    for ws, f, tam, dx in lineas:
+        tt = " ".join(w for _, w in ws); tam *= min(1, ancho / width(tt, f, tam)); tot = width(tt, f, tam); up, dn = forma(tt, f, tam); yb += up; GRUPO[0] += 1
+        x0 = min(max(x + dx - tot / 2, 60), 1020 - tot); G = glyphs(tt, f, tam); k = 0
+        for t0, w in ws:
+            for i, ch in enumerate(w):
+                j = k + i; p = (t - t0 + .05 - i * min(.028, .22 / len(w))) / .24
+                if p <= 0: continue
+                e = eo(p); al = ss(p, 0, .45) * (1 - po); cx = x0 + (G[j] + G[j + 1]) / 2; u = (cx - 540) / 480; dy = -curva * u * u - sube * u; an = math.degrees(math.atan((-2 * curva * u - sube) / 480)); hw = (G[j + 1] - G[j]) / 2
+                c.save(); c.translate(cx + 46 * (1 - e) * (1 + i * .25), yb + dy); c.rotate(an); z = .72 + .28 * e; c.scale(z, z); fm = forma(ch, f, tam); anotar(c, w, -hw, -fm[0], hw, fm[1], al)
+                q = max(0, (j / max(1, len(tt) - 1) - .55) / .45) * (.75 + .25 * math.sin(t * 1.7)) if f == "x" else 0; a0, a1 = ([int(m * (1 - v) + n * v) for m, n in zip(*PLATA)] for v in (min(1, .62 * q + .22), .25 * q))
+                fo = font(f, tam); bl = 9 * (1 - e) + 10 * po
+                c.drawString(ch, -hw, tam * .06, fo, P(skia.ColorBLACK, .62 * al, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 6 + tam * .09)))
+                pt = P(WH, al, **(dict(MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, bl)) if bl > .6 else {})); pt.setShader(skia.GradientShader.MakeLinear([(0, -up), (0, 0)], [skia.Color(*a0), skia.Color(*a1)])); c.drawString(ch, -hw, 0, fo, pt); c.restore()
+            k += len(w) + 1
+        yb += dn + aire
 
 def pathtext(c, t, runs, path, start, out, size=52, shadow=True, spread=None):
     """runs=[(tiempo, texto, fuente, escala)] colocados a lo largo de un camino"""

@@ -24,6 +24,17 @@ Menos efectos, más prueba: números grandes que cuentan hasta el valor real, ca
 - Abre con la toma más antojable. Estabiliza la cámara en mano.
 - Números con destello, entradas con zoom y barrido, cierre con logo armado por piezas.
 
+## E. Cine verde azulado (letra ancha plateada)
+
+Sirve para servicios, médicos y marcas serias. Ritmo de 1.5 a 2 s por idea.
+
+- `preparar.py PROY --luz teal`: set azul a verde azulado con halo detrás de la persona y orillas casi negras. Con `--solo-color` cambia la luz sin repetir el recorte.
+- Texto **delante** de la persona, a la altura del pecho (y 1050 a 1400), con `bloque()`: línea chica y una palabra enorme en mayúsculas, en escalera, en curva (`curva=40`) o inclinado (`sube=30`). Nunca tapa la cara.
+- Acercamientos con `CAM` en cada idea: cerca 1.3 a 1.38, medio 1.1, abierto 1.0.
+- Tarjetas con trabajos reales de la agencia que brotan detrás de la cabeza; que no se salgan de la pantalla.
+- Enumeraciones a pantalla completa: columna que sube, con una tarjeta y una palabra por servicio.
+- Un destello blanco corto solo en 2 o 3 cambios de tema.
+
 ## Errores que ya nos corrigieron
 
 | Pasó | Qué hacer |

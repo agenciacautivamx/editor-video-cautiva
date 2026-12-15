@@ -2,9 +2,9 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy", "opencv-python-headless"]
 # ///
-"""Deja listo el corte para animar.   uv run preparar.py carpeta_proyecto [--luz original|calida] [--sin-persona] [--solo-recorte]
+"""Deja listo el corte para animar.   uv run preparar.py carpeta_proyecto [--luz original|calida|teal] [--sin-persona] [--solo-recorte] [--solo-color]
 Crea cuadros/ (fondo), persona/ (persona con color corregido), mascara/ y pista.json (posición de la cabeza en cada cuadro).
---luz calida: convierte un set azul en ámbar sin tocar piel ni ropa."""
+--luz calida: convierte un set azul en ámbar sin tocar piel ni ropa. --luz teal: set azul a verde azulado de cine con halo detrás."""
 import sys
 from concurrent.futures import ThreadPoolExecutor as Pool
 import numpy as np, cv2
@@ -28,7 +28,18 @@ def base():
         for d, c in (("cuadros", "fondo"), ("persona", "persona")): run([ff(), "-v", "error", "-y", "-i", "orig/%04d.png", "-vf", f"lut3d={c}.cube", "-q:v", "2", f"{d}/%04d.jpg"], cwd=P)
     else:
         for d in ("cuadros", "persona"): run([ff(), "-v", "error", "-y", "-i", "orig/%04d.png", "-q:v", "2", f"{d}/%04d.jpg"], cwd=P)
-if not SOLO: base()
+def teal():
+    """separa el set por su tono azul (no por recorte: así la orilla no tiembla), lo vuelve verde azulado y le pone un halo detrás de la persona"""
+    h, w = C["h"], C["w"]; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); d = np.sqrt(((xx / w - .48) / .52) ** 2 + ((yy / h - .375) / .323) ** 2); halo = np.exp(-d * d * 1.5)[..., None]; cae = np.clip(1.08 - .62 * np.clip(d - .35, 0, 2), .10, 1)[..., None]
+    S = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    def uno(p):
+        q = cv2.imread(str(p)).astype(np.float32) / 255; b, g, r = cv2.split(q); k = S(b - np.maximum(r * 1.02, g), 0, .12)[..., None]; l = .16 + .95 * np.clip(.62 * b + .38 * np.maximum(r, g), 0, 1)[..., None]
+        f = l ** 1.15 * np.array([.80, .72, .10], np.float32) * (.22 + 1.05 * halo) + halo ** 2.2 * l * np.array([.50, .55, .45], np.float32); q[..., 0] = np.minimum(b, np.maximum(g * 1.15, r * .9))
+        o = q * np.clip(.55 + .5 * cae, 0, 1.03) * (1 - k) + f * cae ** .6 * k; cv2.imwrite(str(P / "cuadros" / (p.stem + ".jpg")), (np.clip(o, 0, 1) * 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 96])
+    with Pool(8) as x: list(x.map(uno, sorted((P / "orig").glob("*.png"))))
+if not SOLO and "--solo-color" not in sys.argv: base()
+if luz == "teal" and not SOLO: teal()
+if "--solo-color" in sys.argv: sys.exit()
 N = min(N, len(list((P / "orig").glob("*.png")))); C["cuadros"] = N; C["dur"] = N / C["fps"]; guardar(P / "corte.json", C); print(N, "cuadros, luz", luz, flush=True)
 if "--sin-persona" in sys.argv: 
     cv2.imwrite(str(P / "mascara/0001.png"), np.zeros((C["h"], C["w"]), np.uint8)); z = (P / "mascara/0001.png").read_bytes()
