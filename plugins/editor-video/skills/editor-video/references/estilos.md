@@ -57,3 +57,4 @@ Sirve para anuncios de servicio que nombran giros o resultados. Una palabra clav
 | Videos de banco genéricos | Solo lo que se menciona en esa frase |
 | El mismo estilo en todos los videos | Variar; preguntar si quieren seguir con el último aprobado |
 | Apoyos tomados de otros videos propios | Material real de clientes y detrás de cámaras |
+| La persona hablando a cuadro todo el video | Tomas reales a pantalla completa en cerca del 40 % del tiempo, de 1 a 2 s cada una, ligadas a lo que se dice; la persona en el inicio y el cierre |

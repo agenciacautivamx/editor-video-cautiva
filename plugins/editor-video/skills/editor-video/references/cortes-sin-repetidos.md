@@ -35,3 +35,7 @@ Gana la de mejor energía y mirada. Si empatan, la última. Nunca unas mitades d
 ## Frases que dicen lo contrario
 
 Lee si cada frase tiene sentido, no solo si se repite. Si falta un "no" o la persona se equivocó, quita ese pedazo cuando el resto se sostenga solo, y avisa qué quitaste.
+
+## Esconder un corte
+
+Si hay que quitar una frase trabada, corta en el silencio y pon encima una toma a pantalla completa que empiece antes del corte y termine después. La transcripción corrige sola los tropiezos: si el usuario oye uno, confía en su oído y quita la frase.
