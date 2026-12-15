@@ -31,3 +31,7 @@ Un transcriptor que oye la grabación completa "arregla" el texto: si la persona
 ## Dos tomas buenas de la misma frase
 
 Gana la de mejor energía y mirada. Si empatan, la última. Nunca unas mitades de dos tomas a media palabra.
+
+## Frases que dicen lo contrario
+
+Lee si cada frase tiene sentido, no solo si se repite. Si falta un "no" o la persona se equivocó, quita ese pedazo cuando el resto se sostenga solo, y avisa qué quitaste.

@@ -31,6 +31,7 @@ L_ = "~/Library/Fonts/HelveticaNeueLTStd"
 LETRAS = {"b": [L_ + "Bd.otf", ("Helvetica Neue", 700, 0), ("Arial", 700, 0)], "k": [L_ + "Blk.otf", ("Helvetica Neue", 700, 0), ("Arial Black", 900, 0), ("Arial", 700, 0)],
           "ki": [L_ + "BlkIt.otf", ("Helvetica Neue", 700, 1), ("Arial", 700, 1)], "c": [L_ + "BlkCn.otf", ("Helvetica Neue", 900, 0, 3), ("Impact", 400, 0)],
           "s": [("Baskerville", 600, 1), ("Georgia", 700, 1), ("Times New Roman", 700, 1)], "x": [L_ + "HvEx.otf", ("Helvetica Neue", 800, 0), ("Arial Black", 900, 0)], "xl": [L_ + "MdEx.otf", ("Helvetica Neue", 500, 0), ("Arial", 400, 0)],
+          "g": [("Snell Roundhand", 700, 0), ("Segoe Script", 700, 0), ("Georgia", 700, 1)],
           "m": [("Menlo", 700, 0), ("Consolas", 700, 0), ("Courier New", 700, 0)]}
 TF = {k: buscar(([MARCA["fuentes"][k]] if MARCA["fuentes"].get(k) else []) + v) for k, v in LETRAS.items()}   # b negrita, k extra negra, ki extra negra cursiva, c condensada, s serif cursiva, m mono
 def hexa(h): h = h.lstrip("#"); return skia.Color(*(int(h[i:i + 2], 16) for i in (0, 2, 4)))
@@ -46,7 +47,7 @@ def eo(x): x = min(1, max(0, x)); return 1 - (1 - x) ** 4
 def back(x): x = min(1, max(0, x)); c = 1.9; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
 def P(col, a=1., **k):
     p = skia.Paint(AntiAlias=True, Color=col, **k); p.setAlphaf(max(0, min(1, a)) * skia.ColorGetA(col) / 255); return p
-TRK = {"b": -.03, "k": -.04, "ki": -.045, "c": -.01, "s": -.02, "m": -.02, "x": -.035, "xl": -.045}
+TRK = {"b": -.03, "k": -.04, "ki": -.045, "c": -.01, "s": -.02, "m": -.02, "g": 0, "x": -.035, "xl": -.045}
 def glyphs(txt, f, size):
     fo = font(f, size); adv = fo.getWidths(fo.textToGlyphs(txt)); xs = [0]
     for a in adv: xs.append(xs[-1] + a + TRK[f] * size)
@@ -203,6 +204,28 @@ def bloque(c, t, lineas, y, out, x=540, ancho=880, curva=0, sube=0, aire=20, od=
                 pt = P(WH, al, **(dict(MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, bl)) if bl > .6 else {})); pt.setShader(skia.GradientShader.MakeLinear([(0, -up), (0, 0)], [skia.Color(*a0), skia.Color(*a1)])); c.drawString(ch, -hw, 0, fo, pt); c.restore()
             k += len(w) + 1
         yb += dn + aire
+
+def letra_video(c, t, t0, out, txt, y, im=None, tam=300, f="k", fit=900, alto=.5, tinte=None, x=540):
+    """palabra gigante rellena con un video o foto (o degradado si im es None). Va en B para pasar detrás de la cabeza.
+    alto = qué franja de la imagen se ve (0 arriba, 1 abajo); tinte = (color, color) la pinta sin perder la imagen. Regresa la altura de la letra"""
+    tam *= min(1, fit / width(txt, f, tam)); tw = width(txt, f, tam); up, dn = forma(txt, f, tam)
+    if not t0 - .05 <= t < out: return up
+    GRUPO[0] += 1; po = ss(t, out - .14, out) if out < DUR else 0; x0 = x - tw / 2; G = glyphs(txt, f, tam); R = skia.Rect.MakeLTRB(x0 - 12, y - up - 12, x0 + tw + 12, y + dn + 12); al = ss(t, t0 - .05, t0 + .15) * (1 - po); anotar(c, txt, x0, y - up, x0 + tw, y + dn, al)
+    dtext(c, txt, f, tam, x0, y + 8, P(skia.ColorBLACK, .5 * al, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 24)))
+    bl = 16 * po; lp = skia.Paint(ImageFilter=skia.ImageFilters.Blur(bl, bl * .4)) if bl > .5 else skia.Paint(); lp.setAlphaf(1 - po); c.saveLayer(None, lp)
+    for i, ch in enumerate(txt):
+        q = (t - t0 + .05 - i * min(.03, .2 / len(txt))) / .34
+        if q > 0: c.save(); e = eo(q); c.translate(x0 + G[i], y + 80 * (1 - e)); c.drawString(ch, 0, 0, font(f, tam), P(WH, ss(q, 0, .4))); c.restore()
+    c.saveLayer(None, skia.Paint(BlendMode=skia.BlendMode.kSrcIn))
+    if im is not None:
+        z = max(R.width() / im.width(), R.height() / im.height()) * (1.04 + .03 * (t - t0)); w, h = im.width() * z, im.height() * z; c.drawImageRect(im, skia.Rect.MakeXYWH(R.centerX() - w / 2, min(R.top(), max(R.bottom() - h, R.centerY() - h * alto)), w, h), skia.SamplingOptions(skia.CubicResampler.Mitchell()))
+        c.drawRect(R, P(WH, .40 if not tinte else .22, BlendMode=skia.BlendMode.kScreen))       # sube los negros: la palabra se lee aunque la imagen sea oscura
+    if tinte:
+        q = skia.Paint(BlendMode=skia.BlendMode.kColor if im is not None else skia.BlendMode.kSrcOver); d = 60 * math.sin(t * 1.3); q.setShader(skia.GradientShader.MakeLinear([(R.left() + d, R.top()), (R.right() + d, R.bottom())], [tinte[0], tinte[1], tinte[0]], [0, .55, 1])); c.drawRect(R, q)
+        if im is not None: q.setBlendMode(skia.BlendMode.kSrcOver); q.setAlphaf(.5); c.drawRect(R, q)
+    c.restore()
+    if t > t0 + .3: dtext(c, txt, f, tam, x0, y, P(WH, .75 * ss(t, t0 + .3, t0 + .5), Style=skia.Paint.kStroke_Style, StrokeWidth=2.5))
+    c.restore(); return up
 
 def pathtext(c, t, runs, path, start, out, size=52, shadow=True, spread=None):
     """runs=[(tiempo, texto, fuente, escala)] colocados a lo largo de un camino"""

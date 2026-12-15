@@ -35,6 +35,16 @@ Sirve para servicios, médicos y marcas serias. Ritmo de 1.5 a 2 s por idea.
 - Enumeraciones a pantalla completa: columna que sube, con una tarjeta y una palabra por servicio.
 - Un destello blanco corto solo en 2 o 3 cambios de tema.
 
+## F. Palabra gigante con video adentro
+
+Sirve para anuncios de servicio que nombran giros o resultados. Una palabra clave cada 1 a 3 s.
+
+- `letra_video()` en `B`: palabra enorme detrás de la cabeza, rellena con material real de clientes (`PROY/clips/`). Sin video real del giro, usa degradado; no metas banco.
+- Palabras de 4 letras o menos: más chicas o a un lado de la cabeza, porque la cabeza las tapa. De 10 o más: letra condensada `"c"`.
+- Línea chica en mayúsculas arriba y subtítulo de 1 a 3 palabras al pecho. No repitas en el subtítulo lo que ya dice la palabra gigante.
+- Remates al frente: negra más manuscrita (`"g"`). Una sola frase borrosa que cruza la pantalla.
+- `--luz grafito` vuelve gris neutro un set azul. En sets de otro color solo oscurece las orillas.
+
 ## Errores que ya nos corrigieron
 
 | Pasó | Qué hacer |
@@ -46,3 +56,4 @@ Sirve para servicios, médicos y marcas serias. Ritmo de 1.5 a 2 s por idea.
 | Piel amarilla | Bajar el filtro en la persona; `piel.py` |
 | Videos de banco genéricos | Solo lo que se menciona en esa frase |
 | El mismo estilo en todos los videos | Variar; preguntar si quieren seguir con el último aprobado |
+| Apoyos tomados de otros videos propios | Material real de clientes y detrás de cámaras |
