@@ -4,6 +4,7 @@
 uv run "$S/preparar.py" PROY --luz original      # o calida, o --sin-persona
 cp "$S/../assets/escenas_base.py" PROY/escenas.py
 uv run "$S/motor.py" PROY muestra PROY/m1.png 0.3 1 2 3.5 ...
+uv run "$S/motor.py" PROY revisar        # textos encimados o fuera de zona; se corre solo antes del render
 uv run "$S/motor.py" PROY render
 ```
 
@@ -19,16 +20,17 @@ Letras: `b` negrita, `k` extra negra, `ki` extra negra cursiva, `c` condensada, 
 
 ```python
 def B(c, t, hx, top, n, cre):
-    if on(t, 2.1, 4.4):
-        line(c, t, [(2.12, "probablemente"), (2.7, "estás")], "b", 74, top - 190, WH, 4.4, x=hx)
-        line(c, t, [(2.9, "midiendo")], "s", 215, top - 8, Y, 4.4, x=hx, fit=860)
+    if on(t, 2.1, 4.4): titulo(c, t, [(2.12, "probablemente"), (2.7, "estás")], [(2.9, "midiendo")], "s", Y, 4.4, hx, top)
 ```
+
+Usa `titulo` para todo lo que va detrás de la cabeza: mide las letras reales, separa la línea chica de la grande y ajusta el tamaño para que quepa en la zona segura. Poner las dos líneas a mano con `line` fue lo que hizo que se encimaran.
 
 | Función | Hace |
 |---|---|
+| `titulo(c,t,chica,grande,letra,color,fin,hx,top,gold=1,glow=)` | Línea chica + palabra fuerte, sin tocarse. `chica` puede ir vacía |
 | `line(c,t,[(seg,"palabra")],letra,tam,y,color,fin,x=,fit=,rot=,gold=1,glow=color,outline=True,shadow=)` | Línea sincronizada palabra por palabra |
 | `orbit(c,t,[(seg,"pal")],hx,top,fin,size=)` | Palabras que nacen detrás de la cabeza y se alejan |
-| `anillo(c,t,hx,top,frente,"texto · "*3,t0,t1)` | Anillo girando: en `B` con `False` y en `M` con `True` |
+| `anillo(c,t,hx,top,frente,"texto · "*3,t0,t1)` | Anillo girando, solo el frente: en `M` con `True`. No pongas otro texto a su altura |
 | `silueta(c,t,n,m,t0,t1)` | Contorno punteado (en `M`) |
 | `texto_contorno(c,t,hx,top,[(seg,"pal",letra,escala,color)],t0,t1)` | Frase que rodea a la persona (en `M`) |
 | `facebox(c,t,t0,t1,hx,top,n)` | Esquinas que siguen el rostro |
@@ -44,10 +46,25 @@ Variables globales de `escenas.py`: `CAM=[(seg,zoom)]`, `BARRIDO=[seg]`, `CREMA=
 
 ## Cuidados
 
-- `top` es la coronilla: la línea grande va cerca de `top-10` y la chica cerca de `top-190`. Si `top` es menor a 400 no hay aire; usa `FR` entre y=1200 y 1450.
-- Dos textos no comparten lugar y tiempo. Con frases encimadas, termina una antes de empezar la otra.
-- El micrófono y la mesa suelen quedar fuera del recorte: si un gráfico se ve a través, define `FIJO` y `PISO`.
+- Si `top` es menor a 330 no hay aire arriba de la cabeza; usa `FR` entre y=1200 y 1450.
+- Dos textos no comparten lugar y tiempo. `revisar` lo busca en todo el video y el render no arranca si encuentra algo. No ve iconos, tarjetas ni gráficas: esos se miran en las hojas.
+- El micrófono y la mesa quedan fuera del recorte. Si hay micrófono, haz su silueta una vez con `uv run "$S/objeto_fijo.py" PROY "x,y x,y ..."` (polígono holgado) y mira `fijo_prueba.jpg`; sin eso sale hueco en las escenas claras y los gráficos se pintan encima. `PISO` = y de la orilla de la mesa.
+
+## Recorte sin temblor
+
+El recorte se calcula cuadro por cuadro y por eso vibra. Se resuelve en dos lugares:
+
+1. `preparar.py` lo estabiliza: quita silla y pared comparando con el set vacío, promedia cada cuadro con sus vecinos siguiendo el movimiento y ajusta la orilla a la imagen. Imprime el temblor antes y después; en una toma de estudio normal baja más de 80 %. Si baja poco, mira `set_vacio.png`: debe verse el set sin la persona.
+2. `motor.py` dibuja la toma como **una sola capa** y usa el recorte nada más para tapar los textos. No vuelvas a armar a la persona sobre el fondo con distinto brillo o color: cualquier diferencia hace visible la orilla, y el fondo parece temblar.
+
+Las escenas `CREMA` sí enseñan la orilla completa. Úsalas solo si `set_vacio.png` y una muestra de cerca salen limpias. Con pelo negro sobre silla negra no salen: ahí pon `titulo` y `ribbon` en el set real.
+
+El encuadre también cuenta: zoom lento y continuo, y textos que siguen la cabeza con la pista suavizada. Para repetir solo el recorte: `preparar.py PROY --solo-recorte`.
 - Cambia `escenas.py`, saca muestra, corrige y hasta el final haz el render.
+
+## Cierre legible
+
+El llamado final debe leerse al menos 1.5 s. Si la toma acaba antes, agrega a `corte.json` `"cierre": [80.3, 80.5, 1.4]`: desde el segundo 80.3 la imagen frena hasta detenerse en 80.5 y se sostiene 1.4 s. Elige un cuadro con ojos abiertos.
 
 ## Sonidos
 

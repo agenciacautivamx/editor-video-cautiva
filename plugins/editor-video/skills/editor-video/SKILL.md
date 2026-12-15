@@ -78,7 +78,7 @@ Solo donde la grabación no alcance. Lee `references/flow-y-magnific.md`. Antes 
 
 Se combinan: el corte siempre sale del paso 3, y cualquier animación puede ir como capa en Premiere. Si piden "en After" o "en Premiere", usa ese.
 
-Revisa muestras en hojas de cuadros **antes** de hacer el render completo.
+Revisa muestras en hojas de cuadros **antes** de hacer el render completo, y corre `motor.py PROY revisar`: encuentra palabras encimadas. El recorte no debe temblar; cómo lograrlo está en `references/motor.md`.
 
 ### 7. Sonido
 

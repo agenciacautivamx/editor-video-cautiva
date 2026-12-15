@@ -18,7 +18,7 @@ if I["h"] > I["w"]:
 else: run([ff(), "-v", "error", "-y", "-i", v, "-vf", "fps=1.25,scale=320:-2,tile=6x6:padding=2", P / "qa_%02d.png"])
 if "--solo-tecnico" not in sys.argv:
     from transcribir import audio, modelo, trozos, palabras, repetidas, retoma
-    o = Path(v).parent / "voz.wav"; igual = o.exists() and abs(float(run([ff("ffprobe"), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", o]).stdout) - I["dur"]) < .12
+    o = Path(v).parent / "voz.wav"; igual = o.exists() and -.12 < I["dur"] - (float(run([ff("ffprobe"), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", o]).stdout)) < 3
     print("Escuchando", "la pista de voz limpia (misma duración que el video)" if igual else "el audio del video")   # la música tapa las pausas y confunde
     T = trozos(audio(o if igual else v, P / "qa.wav"), modelo(), None, .22, pista=sys.argv[sys.argv.index("--pista") + 1] if "--pista" in sys.argv else None, tope=8)
     print("TEXTO FINAL:"); [print(f"  {t['a']:6.2f} {t['texto']}") for t in T]

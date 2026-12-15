@@ -29,7 +29,7 @@ def efecto(n):
         if (D / (n + e)).exists() and (D / (n + e)).stat().st_size > 500: return D / (n + e)
     sint(n, PR[n][1]); return D / f"{n}.wav"
 def mezclar(P, mus):
-    C = leer(P / "corte.json"); d = C["dur"]; ev = sorted((max(0, t), efecto(n) if n in PR else P / n, db) for t, n, db in leer(P / "sonidos.json", [])); vid = P / "video.mp4"
+    C = leer(P / "corte.json"); z = C.get("cierre"); d = z[1] + z[2] if z else C["dur"]; ev = sorted((max(0, t), efecto(n) if n in PR else P / n, db) for t, n, db in leer(P / "sonidos.json", [])); vid = P / "video.mp4"
     a = [ff(), "-v", "error", "-y", "-i", P / "voz.wav"] + (["-i", mus] if mus else []); k = 2 if mus else 1
     for _, p, _ in ev: a += ["-i", p]
     f = f"[0:a]highpass=f=80,afftdn=nf=-30,acompressor=threshold=-22dB:ratio=3:attack=5:release=80:makeup=3dB,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=48000,apad=whole_dur={d}" + (",asplit=2[v][k];" if mus else "[v];")

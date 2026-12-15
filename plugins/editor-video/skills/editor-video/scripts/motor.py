@@ -4,14 +4,16 @@
 # ///
 """Motor de animación (vertical 1080x1920): texto cinético que convive con la persona.
   uv run motor.py PROY muestra hoja.png 1.2 3.4 5 ...   -> hoja con esos segundos (segundos, para diseñar)
+  uv run motor.py PROY revisar                          -> busca textos encimados o fuera de la zona segura
   uv run motor.py PROY render [procesos]                -> video.mp4 sin audio
 El diseño vive en PROY/escenas.py (copia assets/escenas_base.py). Ahí se definen B (detrás de la persona), M (pegado a ella) y FR (al frente)."""
 import sys, math, subprocess, os
 import numpy as np, cv2, skia
 from comun import *
-PROY = Path(sys.argv[1]).resolve(); C_ = leer(PROY / "corte.json"); W, H, FPS, N = C_["w"], C_["h"], C_["fps"], C_["cuadros"]; DUR = N / FPS
+PROY = Path(sys.argv[1]).resolve(); C_ = leer(PROY / "corte.json"); W, H, FPS, NF = C_["w"], C_["h"], C_["fps"], C_["cuadros"]; CIERRE = C_.get("cierre"); N = NF + round(CIERRE[2] * FPS) - (NF - round(CIERRE[1] * FPS)) if CIERRE else NF; DUR = N / FPS     # cierre = [desde, último segundo de imagen, segundos que se suman]
 if (W, H) != (1080, 1920): sys.exit("Este motor es para 1080x1920. Para otros formatos usa After Effects (ae_generar.py).")
 TR = leer(PROY / "pista.json"); SEG = [x[2] for x in C_["segs"]]; PAL = leer(PROY / "palabras.json", []); MARCA = config()["marca"]
+TOP_MED = min(x[0] for x in TR)      # punto más alto de la cabeza en todo el video: los tamaños de letra salen de aquí y no cambian cuadro a cuadro
 fm = skia.FontMgr()
 def buscar(ops):
     """primer tipo de letra disponible: ruta de archivo o (familia, peso, cursiva, ancho)"""
@@ -55,11 +57,17 @@ def blob(txt, f, size):
 def dtext(c, txt, f, size, x, y, paint):
     if txt: c.drawTextBlob(blob(txt, f, size), x, y, paint)
 
+CAJAS = None; GRUPO = [0]
+def anotar(c, txt, x0, y0, x1, y1, a):
+    if CAJAS is not None and a > .25: r = c.getTotalMatrix().mapRect(skia.Rect.MakeLTRB(x0, y0, x1, y1)); CAJAS.append((GRUPO[0], txt, r.left(), r.top(), r.right(), r.bottom()))
+def forma(txt, f, size):
+    """alto real de las letras: (cuánto suben, cuánto bajan) desde la línea base"""
+    fo = font(f, size); b = [r for r in fo.getBounds(fo.textToGlyphs(txt)) if r.height() > 0]; return (-min(r.top() for r in b), max(r.bottom() for r in b)) if b else (0, 0)
 def word(c, txt, f, size, x, y, col, pin, pout, a=1., glow=None, shadow=True, dx=46, gold=0, t=0, outline=False):
     """una palabra: entra desenfocada y se asienta; sale desenfocada"""
     if pin <= 0 or pout >= 1: return
     e = eo(pin); al = ss(pin, 0, .55) * (1 - pout) * a
-    bl = 15 * (1 - e) + 14 * pout
+    bl = 15 * (1 - e) + 14 * pout; fm = forma(txt, f, size) if CAJAS is not None else (0, 0); anotar(c, txt, x, y - fm[0], x + width(txt, f, size), y + fm[1], al)
     c.save(); c.translate(dx * (1 - e) - 22 * pout, -10 * (1 - e) * 1 )
     if bl > .4:
         c.saveLayer(None, skia.Paint(ImageFilter=skia.ImageFilters.Blur(bl * 1.25, bl * .55)))
@@ -83,6 +91,7 @@ def word(c, txt, f, size, x, y, col, pin, pout, a=1., glow=None, shadow=True, dx
 
 def line(c, t, words, f, size, y, col, out, x=540, al="c", fit=820, rot=0, sk=0, od=.16, idur=.26, **k):
     """words=[(tiempo, texto)]; la linea completa ya esta medida para que nada brinque"""
+    GRUPO[0] += 1; out -= .06 if out < DUR else 0     # sale del todo antes de que entre lo siguiente
     sp = size * (.25 if f != "m" else .5)
     ws = [width(w, f, size) for _, w in words]; tot = sum(ws) + sp * (len(ws) - 1)
     s = min(1, fit / tot); pout = ss(t, out - od, out) if out < DUR else 0
@@ -95,7 +104,7 @@ def line(c, t, words, f, size, y, col, out, x=540, al="c", fit=820, rot=0, sk=0,
     c.restore()
 
 def orbit(c, t, words, hx, top, out, size=78, f="b"):
-    X = [-1, 0, 1, 2, 3, 3.6]; px = [150, 10, -195, -300, -345, -345]; py = [-50, -62, -8, 105, 215, 290]; sc = [1, 1, .8, .6, .36, .15]; ro = [8, 0, -17, -12, -6, 0]; sq = [1, 1, .95, .8, .6, .4]
+    GRUPO[0] += 1; X = [-1, 0, 1, 2, 3, 3.6]; px = [150, 10, -195, -300, -345, -345]; py = [-50, -62, -8, 105, 215, 290]; sc = [1, 1, .8, .6, .36, .15]; ro = [8, 0, -17, -12, -6, 0]; sq = [1, 1, .95, .8, .6, .4]
     for i, (t0, w, *ff) in enumerate(words):
         if t < t0 - .05: continue
         u = sum(ss(t, tj - .12, tj + .26) for tj, *_ in words[i + 1:]) + min(.25, .12 * (t - t0))
@@ -114,10 +123,11 @@ def brackets(c, x0, y0, x1, y1, l, col, a, w=6):
         q = skia.Path(); q.moveTo(x + sx * l, y); q.lineTo(x, y); q.lineTo(x, y + sy * l); c.drawPath(q, p)
 def facebox(c, t, t0, t1, hx, top, n):
     if not t0 <= t < t1: return
+    GRUPO[0] += 1; top, hx = TR[min(NF - 1, n)][2:4]     # posición rápida: va pegado al rostro
     e = eo((t - t0) / .35); a = ss(t, t0, t0 + .1) * (1 - ss(t, t1 - .15, t1)); g = 1 + .7 * (1 - e)
     cx, cy = hx - 6, top + 215; w, h = 165 * g, 205 * g
     brackets(c, cx - w, cy - h, cx + w, cy + h, 46, Y, a)
-    conf = .93 + .02 * math.sin(n * .7)
+    conf = .93 + .02 * math.sin(n // 5 * .7)
     for k, s in enumerate((f"ROSTRO {conf:.3f}", f"X {int(cx):04d}  Y {int(cy):04d}")):
         s2 = s[:max(0, int((t - t0 - .1) * 40))]; dtext(c, s2, "m", 25, cx - w, cy + h + 40 + k * 32, P(Y, a))
 
@@ -164,9 +174,16 @@ def chart(c, t, t0, out, x0, y0, w, h, pts, lw=12):
     pos, _ = m.getPosTan(L) if not isinstance(m.getPosTan(L), bool) else ((x0, y0), 0)
     c.drawCircle(pos.x(), pos.y(), lw * 1.5, P(WH, a))
 
+def titulo(c, t, chica, grande, f, col, out, hx, top, tam=208, tc=66, fc="b", y=30, fit=860, colc=None, sombra=True, aire=20, **k):
+    """línea chica + palabra fuerte detrás de la cabeza. Mide las letras de verdad para que nunca se toquen ni salgan de la zona segura"""
+    tt = " ".join(w for _, w in grande); cc = " ".join(w for _, w in chica); ws = sum(width(w, f, tam) for _, w in grande) + tam * .25 * (len(grande) - 1); sube = forma(tt, f, tam)[0] * min(1, fit / max(1, ws))
+    ch = forma(cc, fc, tc) if cc else (0, 0); tope = 225 if cc else 215; cabe = TOP_MED + y - tope - (ch[0] + ch[1] + aire if cc else 0); z = min(1, cabe / max(1, sube))
+    if chica: line(c, t, chica, fc, tc, top + y - sube * z - aire - ch[1], colc or WH, out, x=hx, fit=800, shadow=sombra)
+    line(c, t, grande, f, tam * z, top + y, col, out, x=hx, fit=fit * z if ws > fit else fit, shadow=sombra, **k)
+
 def pathtext(c, t, runs, path, start, out, size=52, shadow=True, spread=None):
     """runs=[(tiempo, texto, fuente, escala)] colocados a lo largo de un camino"""
-    m = skia.PathMeasure(path, False); d = start; po = ss(t, out - .16, out)
+    GRUPO[0] += 1; m = skia.PathMeasure(path, False); d = start; po = ss(t, out - .16, out)
     for t0, txt, f, k, col in runs:
         s = size * k; xs = glyphs(txt, f, s); pin = (t - t0 + .05) / .28
         if pin > 0 and po < 1:
@@ -177,7 +194,7 @@ def pathtext(c, t, runs, path, start, out, size=52, shadow=True, spread=None):
                 if mid < 0 or mid > m.getLength(): continue
                 r = m.getPosTan(mid); pos, tan = r
                 c.save(); c.translate(pos.x(), pos.y()); c.rotate(math.degrees(math.atan2(tan.y(), tan.x())))
-                hw = (xs[i + 1] - xs[i]) / 2
+                hw = (xs[i + 1] - xs[i]) / 2; anotar(c, txt, -hw, -s * .7, hw, 0, al)
                 kw = dict(MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, bl)) if bl > .5 else {}
                 if shadow: c.drawString(ch, -hw, 4, font(f, s), P(skia.ColorBLACK, .5 * al, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 9)))
                 c.drawString(ch, -hw, 0, font(f, s), P(col, al, **kw)); c.restore()
@@ -195,11 +212,11 @@ def anillo(c, t, hx, top, frente, txt, a0, a1, tam=70):
     """texto girando alrededor de la cabeza: llamar en B con frente=False y en M con frente=True. txt debe repetirse, ej. 'ventas · ' * 3"""
     a = ss(t, a0, a0 + .25) * (1 - ss(t, a1 - .2, a1))
     if a <= 0: return
-    R = 400 + 60 * (1 - a); sz = tam * 2 * math.pi * 400 / glyphs(txt, "k", tam)[-1]; xs = glyphs(txt, "k", sz); L = xs[-1]
+    GRUPO[0] += 1; R = 400 + 60 * (1 - a); sz = tam * 2 * math.pi * 400 / glyphs(txt, "k", tam)[-1]; xs = glyphs(txt, "k", sz); L = xs[-1]
     for i, ch in enumerate(txt):
         th = 2 * math.pi * (xs[i] + xs[i + 1]) / 2 / L - t * 1.6; z = math.cos(th)
-        if (z > 0) != frente or ch == " ": continue
-        s = .82 + .28 * z; c.save(); c.translate(hx + R * math.sin(th), top + 40 + 70 * z); c.rotate(-11 * math.sin(th) * z); c.scale(s * max(.12, abs(z)), s); hw = (xs[i + 1] - xs[i]) / 2
+        if z <= 0 or not frente or ch == " ": continue     # solo el frente: ver el texto de atrás al revés estorba la lectura
+        s = .82 + .28 * z; c.save(); c.translate(hx + R * math.sin(th), top + 40 + 70 * z); c.rotate(-11 * math.sin(th) * z); c.scale(s * max(.12, abs(z)), s); hw = (xs[i + 1] - xs[i]) / 2; anotar(c, "(anillo)", -hw, -sz * .7, hw, 0, a if frente else 0)
         c.drawString(ch, -hw, 4, font("k", sz), P(skia.ColorBLACK, .5 * a, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 8))); c.drawString(ch, -hw, 0, font("k", sz), P(Y, a * (1 if frente else .55))); c.restore()
 def _orden(m, piso):
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
@@ -268,51 +285,72 @@ CAM = [(0, 1.0)]  # cortes de cámara: (segundo, zoom)
 BARRIDO = []    # segundos con transición de barrido borroso (siempre en un CAM)
 OSCURO = []     # [(inicio, fin)] se apaga la luz
 PISO = H        # debajo de este y la persona no se recorta (orilla de la mesa)
-FIJO = None     # máscara (H, W) uint8 de un objeto que tapa a la persona y debe ir con ella: micrófono, silla
+FIJO = cv2.imread(str(PROY / "fijo.png"), 0) if (PROY / "fijo.png").exists() else None     # máscara (H, W) uint8 de un objeto que tapa a la persona y debe ir con ella: micrófono, silla
 LENTO = None    # (segundo, velocidad): cámara lenta del final, ej. (39.4, .4)
 VINETA = .92; GRANO = 4.2
 B = M = FR = lambda *a: None
 src_ = (PROY / "escenas.py").read_text("utf-8"); exec(compile(src_, "escenas.py", "exec"))
 _r = np.random.default_rng(5); GR = [_r.normal(0, 1, (H // 2, W // 2)).astype(np.float32) for _ in range(6)]; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-VIG = np.clip(1.06 - .55 * (((xx - 540) / 900) ** 2 + ((yy - 820) / 1250) ** 2), .35, 1.06)[..., None] if VINETA else np.ones((H, W, 1), np.float32); VIGP = np.clip(VIG * 1.02, .62, 1)
+VIG = np.clip(1.06 - .55 * (((xx - 540) / 900) ** 2 + ((yy - 820) / 1250) ** 2), .35, 1.06)[..., None] if VINETA else np.ones((H, W, 1), np.float32); VIGS = VIG * VINETA if VINETA else VIG
 def src(n):
-    if not LENTO or n < LENTO[0] * FPS: return min(N - 1., float(n))
-    s0 = LENTO[0] * FPS; return min(N - 1., s0 + (n - s0) * LENTO[1])
+    if CIERRE and n >= CIERRE[0] * FPS: a, b = CIERRE[0] * FPS, CIERRE[1] * FPS; return min(NF - 1., a + (b - a) * (1 - (1 - (n - a) / (N - a)) ** 3))     # frena hasta detenerse
+    if not LENTO or n < LENTO[0] * FPS: return min(NF - 1., float(n))
+    s0 = LENTO[0] * FPS; return min(NF - 1., s0 + (n - s0) * LENTO[1])
 def rd(d, ext, n, flag=cv2.IMREAD_COLOR):
     f = src(n); a = int(f); w = f - a; x = cv2.imread(str(PROY / f"{d}/{a + 1:04d}.{ext}"), flag)
     if x is None: return np.zeros((H, W) if flag == 0 else (H, W, 3), np.uint8)
-    return x if w < .02 or a + 2 > N else cv2.addWeighted(x, 1 - w, cv2.imread(str(PROY / f"{d}/{a + 2:04d}.{ext}"), flag), w, 0)
-def frame(n):
-    t = n / FPS; f_ = src(n); a_ = int(f_); w_ = f_ - a_; b_ = min(N - 1, a_ + 1); top, hx = [TR[a_][q] * (1 - w_) + TR[b_][q] * w_ for q in (0, 1)]
-    cre = next((m for a, b, m in CREMA if a <= t < b), None); m = rd("mascara", "png", n, 0); m[PISO:] = 0; pn = rd("persona", "jpg", n)
-    ma = cv2.GaussianBlur(cv2.erode(m, np.ones((3, 3), np.uint8)), (0, 0), 1.6)
-    if FIJO is not None: ma = np.maximum(ma, cv2.GaussianBlur(FIJO, (0, 0), 1.6)); m = np.maximum(m, FIJO)
-    if cre is None:
-        dk = max([0] + [ss(t, a, a + .07) * (1 - ss(t, b - .03, b + .05)) for a, b in OSCURO]); k = VINETA or 1
-        bg = np.clip(rd("cuadros", "jpg", n).astype(np.float32) * VIG * k * (1 - .93 * dk), 0, 255).astype(np.uint8); pp = np.clip(pn.astype(np.float32) * VIGP * (1 - .86 * dk), 0, 255).astype(np.uint8)
-        fg = img(rgba(pp, ma)); bgi = img(rgba(bg))
-    else:
-        g = np.clip((cv2.cvtColor(pn, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255 - .10) * 1.55, 0, 1) ** 1.15; fg = img(rgba(np.repeat((g * 250).astype(np.uint8)[..., None], 3, 2), ma)); bgi = None
-    S = skia.Surface(W, H); c = S.getCanvas(); k = max(j for j, (a, _) in enumerate(CAM) if t >= a - 1e-6); t0, z = CAM[k]; t1 = CAM[k + 1][0] if k + 1 < len(CAM) else DUR
+    return x if w < .02 or a + 2 > NF else cv2.addWeighted(x, 1 - w, cv2.imread(str(PROY / f"{d}/{a + 2:04d}.{ext}"), flag), w, 0)
+SUAVE = skia.SamplingOptions(skia.CubicResampler.Mitchell())
+def estado(n):
+    f_ = src(n); a_ = int(f_); w_ = f_ - a_; b_ = min(NF - 1, a_ + 1); t = n / FPS; top, hx = [TR[a_][q] * (1 - w_) + TR[b_][q] * w_ for q in (0, 1)]
+    k = max(j for j, (a, _) in enumerate(CAM) if t >= a - 1e-6); t0, z = CAM[k]; t1 = CAM[k + 1][0] if k + 1 < len(CAM) else DUR
     z = z * 1.015 * (1 + .035 * (t - t0) / max(1, t1 - t0)) + (.05 * math.exp(-9 * (t - t0)) if t0 else 0)
-    wh = max([0] + [1 - (t - w) / .16 for w in BARRIDO if 0 <= t - w < .16] + [1 - (w - t) / .10 for w in BARRIDO if 0 < w - t < .10])
+    wh = max([0] + [1 - (t - w) / .16 for w in BARRIDO if 0 <= t - w < .16] + [1 - (w - t) / .10 for w in BARRIDO if 0 < w - t < .10]); sg = 1 if any(0 <= t - w < .16 for w in BARRIDO) else -1
+    return t, top, hx, next((m for a, b, m in CREMA if a <= t < b), None), z, wh, sg
+def camara(c, z, wh, sg): c.translate(540 + 120 * wh * wh * sg, 430); c.scale(z + .12 * wh, z + .12 * wh); c.translate(-540, -430)
+def frame(n):
+    """La toma es UNA sola capa con un solo color. El recorte solo tapa los textos que pasan detrás:
+    así, donde no hay texto, es imposible que la orilla de la persona o el fondo tiemblen."""
+    t, top, hx, cre, z, wh, sg = estado(n); m = rd("mascara", "png", n, 0); m[PISO:] = 0
+    ma = m if FIJO is None else np.maximum(m, FIJO); S = skia.Surface(W, H); c = S.getCanvas()
+    if cre is None:
+        dk = max([0] + [ss(t, a, a + .07) * (1 - ss(t, b - .03, b + .05)) for a, b in OSCURO]); q = rd("cuadros", "jpg", n).astype(np.float32) * VIGS
+        if dk > 0: q *= 1 - dk * (.92 - .08 * m[..., None].astype(np.float32) / 255)
+        toma = img(rgba(np.clip(q, 0, 255).astype(np.uint8)))
+    else:
+        g = np.clip((cv2.cvtColor(rd("persona", "jpg", n), cv2.COLOR_BGR2GRAY).astype(np.float32) / 255 - .10) * 1.55, 0, 1) ** 1.15; toma = img(rgba(np.repeat((g * 250).astype(np.uint8)[..., None], 3, 2), ma))
     if wh > 0: c.saveLayer(None, skia.Paint(ImageFilter=skia.ImageFilters.Blur(70 * wh, 1)))
-    sg = 1 if any(0 <= t - w < .16 for w in BARRIDO) else -1
-    c.save(); c.translate(540 + 120 * wh * wh * sg, 430); c.scale(z + .12 * wh, z + .12 * wh); c.translate(-540, -430)
-    if bgi is None: c.clear(CREAM)
-    else: c.drawImage(bgi, 0, 0)
-    B(c, t, hx, top, n, cre)
-    if cre is None: c.drawImage(fg, 0, 0, skia.SamplingOptions(), skia.Paint(ImageFilter=skia.ImageFilters.DropShadowOnly(0, 14, 24, 24, skia.Color(0, 0, 0, 170))))
-    c.drawImage(fg, 0, 0); M(c, t, hx, top, n, cre, m); c.restore()
+    c.save(); camara(c, z, wh, sg)
+    if cre is None: c.drawImage(toma, 0, 0, SUAVE)
+    else: c.drawColor(CREAM)
+    if cre is None:
+        c.saveLayer(); B(c, t, hx, top, n, cre); cap = np.zeros((H, W, 4), np.uint8); cap[..., 3] = ma; c.drawImage(img(cap), 0, 0, SUAVE, skia.Paint(BlendMode=skia.BlendMode.kDstOut)); c.restore()
+    else: B(c, t, hx, top, n, cre); c.drawImage(toma, 0, 0, SUAVE)
+    M(c, t, hx, top, n, cre, ma); c.restore()
     if wh > 0: c.restore()
     FR(c, t, hx, top, n, cre)
     a = S.makeImageSnapshot().toarray(colorType=skia.ColorType.kBGRA_8888_ColorType)[..., :3]
     if GRANO: a = np.clip(a.astype(np.float32) + cv2.resize(GR[n % 6], (W, H))[..., None] * GRANO, 0, 255).astype(np.uint8)
     return np.ascontiguousarray(a)
+def revisar():
+    """recorre el diseño cada 3 cuadros y avisa de textos encimados o fuera de la zona segura, sin hacer el render"""
+    global CAJAS; mal = {}
+    for n in range(0, N, 3):
+        t, top, hx, cre, z, wh, sg = estado(n); CAJAS = []; GRUPO[0] = 0; r = skia.PictureRecorder(); c = r.beginRecording(skia.Rect.MakeWH(W, H)); c.save(); camara(c, z, 0, 1); B(c, t, hx, top, n, cre)
+        m = cv2.imread(str(PROY / f"mascara/{int(src(n)) + 1:04d}.png"), 0); M(c, t, hx, top, n, cre, m); c.restore(); FR(c, t, hx, top, n, cre); K = CAJAS; CAJAS = None
+        if wh > .5: continue
+        for i, a in enumerate(K):
+            if a[3] < 185 or a[5] > 1500 or a[2] < 30 or a[4] > 1050: mal.setdefault(("FUERA DE ZONA", a[1], ""), []).append(t)
+            for b in K[i + 1:]:
+                if a[0] != b[0]:
+                    ix, iy = min(a[4], b[4]) - max(a[2], b[2]), min(a[5], b[5]) - max(a[3], b[3])
+                    if ix > 0 and iy > -6: mal.setdefault(("ENCIMADOS", a[1], b[1]), []).append(t)
+    for (q, a, b), ts in mal.items(): print(f"  {q}: «{a}»" + (f" con «{b}»" if b else "") + f" de {ts[0]:.2f} a {ts[-1]:.2f}s")
+    print("Revisión de textos:", f"{len(mal)} por corregir" if mal else "limpia"); return mal
 def zona(a):
     b = a.copy(); cv2.line(b, (0, 200), (W, 200), (0, 0, 255), 4); cv2.line(b, (0, 1500), (W, 1500), (0, 0, 255), 4); return b
 def tramo(a, b, o):
-    p = subprocess.Popen([ff(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-crf", "15", "-preset", "medium", "-g", str(FPS), "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(o)], stdin=subprocess.PIPE)
+    p = subprocess.Popen([ff(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-g", str(FPS), "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(o)], stdin=subprocess.PIPE)
     for n in range(a, b): p.stdin.write(frame(n).tobytes())
     p.stdin.close(); p.wait() and sys.exit("falló ffmpeg")
 if __name__ == "__main__":
@@ -321,9 +359,11 @@ if __name__ == "__main__":
         ims = [cv2.resize(zona(frame(min(N - 1, int(float(x) * FPS)))), (270, 480), interpolation=cv2.INTER_AREA) for x in sys.argv[4:]]
         while len(ims) % 8: ims.append(np.zeros_like(ims[0]))
         cv2.imwrite(sys.argv[3], np.vstack([np.hstack(ims[i:i + 8]) for i in range(0, len(ims), 8)])); print(sys.argv[3])
+    elif modo == "revisar": sys.exit(1 if revisar() else 0)
     elif modo == "tramo": tramo(int(sys.argv[3]), int(sys.argv[4]), sys.argv[5])
     else:
-        k = int(sys.argv[3]) if len(sys.argv) > 3 else max(2, min(6, (os.cpu_count() or 4) // 2)); (PROY / "tramos").mkdir(exist_ok=True); e = [round(N * i / k) for i in range(k + 1)]
+        if revisar() and "--asi" not in sys.argv: sys.exit("Corrige los textos antes del render (o agrega --asi si son intencionales).")
+        k = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else max(2, min(6, (os.cpu_count() or 4) // 2)); (PROY / "tramos").mkdir(exist_ok=True); e = [round(N * i / k) for i in range(k + 1)]
         ps = [subprocess.Popen([sys.executable, __file__, str(PROY), "tramo", str(a), str(b), str(PROY / f"tramos/{i}.mp4")]) for i, (a, b) in enumerate(zip(e, e[1:]))]
         if any([p.wait() for p in ps]): sys.exit("Un tramo falló; revisa el error de arriba")
         (PROY / "tramos/lista.txt").write_text("".join(f"file '{i}.mp4'\n" for i in range(k))); run([ff(), "-v", "error", "-y", "-f", "concat", "-i", PROY / "tramos/lista.txt", "-c", "copy", PROY / "video.mp4"]); I = info(PROY / "video.mp4"); print(f"video.mp4 {I['dur']:.2f}s (debe ser {DUR:.2f}s)")
