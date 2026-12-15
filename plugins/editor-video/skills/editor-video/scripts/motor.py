@@ -325,7 +325,23 @@ def recuadro(c, im, x, y, w, h, a=1, rot=0, r=36):
 def img(a): return skia.Image.fromarray(np.ascontiguousarray(a), colorType=skia.ColorType.kBGRA_8888_ColorType)
 def rgba(bgr, al=None):
     o = np.empty((H, W, 4), np.uint8); o[..., :3] = bgr if al is None else (bgr.astype(np.uint16) * al[..., None] // 255).astype(np.uint8); o[..., 3] = 255 if al is None else al; return o
+_cl = {}
+def clip(k, u=0):
+    """cuadro del segundo u del clip PROY/clips/k (lo crea apoyos.py); si se acaba, regresa hacia atrás sin brincar"""
+    if k not in _cl: _cl[k] = sorted((PROY / "clips" / k).glob("*.jpg"))
+    g = _cl[k]; m = len(g) - 1
+    if m < 0: sys.exit(f"No existe el clip {k}: sácalo con apoyos.py")
+    i = int(max(0, u) * FPS) % (2 * m) if m else 0; return skia.Image.open(str(g[min(i, 2 * m - i)]))
+def en_toma(t): return next((x for x in TOMAS if x[0] <= t < x[1]), None)
+def toma(c, t):
+    """video real a pantalla completa, según TOMAS. Llámala primero en FR; los textos van después, abajo (y 1150 a 1400)"""
+    x = en_toma(t)
+    if not x: return False
+    a, b, k, u = x; im = clip(k, t - a + u); e = eo((t - a) / .3); bl = 26 * (1 - e) ** 2; z = max(W / im.width(), H / im.height()) * (1.03 + .09 * (1 - e) + .035 * (t - a)); w, h = im.width() * z, im.height() * z
+    c.drawColor(skia.ColorBLACK); c.drawImageRect(im, skia.Rect.MakeXYWH((W - w) / 2, (H - h) / 2, w, h), skia.SamplingOptions(skia.CubicResampler.Mitchell()), skia.Paint(ImageFilter=skia.ImageFilters.Blur(bl, .01)) if bl > .6 else skia.Paint())
+    q = skia.Paint(); q.setShader(skia.GradientShader.MakeLinear([(0, 600), (0, H)], [skia.Color(0, 0, 0, o) for o in (0, 22, 90, 150, 205)], [0, .14, .32, .5, 1])); c.drawRect(skia.Rect.MakeWH(W, H), q); return True
 # ---- valores que escenas.py puede cambiar ----
+TOMAS = []      # [(entra, sale, "clip", segundo del clip)] video real a pantalla completa
 CREMA = []      # [(inicio, fin, id)] escenas con recorte en blanco y negro sobre papel crema
 CAM = [(0, 1.0)]  # cortes de cámara: (segundo, zoom)
 BARRIDO = []    # segundos con transición de barrido borroso (siempre en un CAM)
@@ -392,6 +408,10 @@ def revisar():
                     ix, iy = min(a[4], b[4]) - max(a[2], b[2]), min(a[5], b[5]) - max(a[3], b[3])
                     if ix > 0 and iy > -6: mal.setdefault(("ENCIMADOS", a[1], b[1]), []).append(t)
     for (q, a, b), ts in mal.items(): print(f"  {q}: «{a}»" + (f" con «{b}»" if b else "") + f" de {ts[0]:.2f} a {ts[-1]:.2f}s")
+    k = [0, *sorted(x for a, b, *_ in TOMAS for x in (a, b)), DUR]; solo = [(a, b) for a, b in zip(k[::2], k[1::2]) if b - a > 7]; p = sum(b - a for a, b, *_ in TOMAS) / DUR; rep = {x[2] for x in TOMAS if sum(y[2] == x[2] for y in TOMAS) > 1}
+    print(f"Persona a cuadro {100 - p * 100:.0f} % del video." + (f" AVISO: mucho tiempo seguido sin video real: {', '.join(f'{a:.1f}-{b:.1f}s' for a, b in solo)}" if solo else "") + (f" AVISO: tomas repetidas: {', '.join(sorted(rep))}" if rep else ""))
+    for x, y in ((s - .01, s + .01) for s in SEG[1:]):
+        if not any(abs(a - y) < .12 for a, *_ in CAM) and not (en_toma(x) and en_toma(y)): print(f"  AVISO: el corte del segundo {y:.2f} se va a notar: tápalo con una toma o cambia el encuadre ahí")
     print("Revisión de textos:", f"{len(mal)} por corregir" if mal else "limpia"); return mal
 def zona(a):
     b = a.copy(); cv2.line(b, (0, 200), (W, 200), (0, 0, 255), 4); cv2.line(b, (0, 1500), (W, 1500), (0, 0, 255), 4); return b

@@ -44,7 +44,25 @@ Usa `titulo` para todo lo que va detrás de la cabeza: mide las letras reales, s
 
 Curvas: `ss(t,a,b)` suave de 0 a 1, `eo(x)` frena al llegar, `back(x)` rebota.
 
-Variables globales de `escenas.py`: `CAM=[(seg,zoom)]`, `BARRIDO=[seg]`, `CREMA=[(a,b,id)]`, `OSCURO=[(a,b)]`, `PISO` (y de la mesa), `FIJO` (máscara de micrófono o silla), `LENTO=(seg,velocidad)`, `VINETA`, `GRANO`.
+Variables globales de `escenas.py`: `CAM=[(seg,zoom)]`, `BARRIDO=[seg]`, `CREMA=[(a,b,id)]`, `OSCURO=[(a,b)]`, `PISO` (y de la mesa), `TOMAS`, `FIJO` (máscara de micrófono o silla), `LENTO=(seg,velocidad)`, `VINETA`, `GRANO`.
+
+## Tomas reales a pantalla completa
+
+```
+uv run "$S/apoyos.py" hoja  PROY doctores "CARPETA 1" "CARPETA 2"      # hoja numerada; ábrela y escoge
+uv run "$S/apoyos.py" sacar PROY "cirugia=doctores:12@.45" "horno=comida:3"   # mira PROY/apoyos/clips.jpg
+```
+
+```python
+TOMAS = [(9.2, 10.9, "cirugia", .5)]      # entra, sale, clip, desde qué segundo del clip
+def FR(c, t, hx, top, n, cre):
+    toma(c, t)                            # primero; los textos van después, entre y=1150 y 1400
+```
+
+- Usa crudos limpios, no reels terminados: esos ya traen textos encima.
+- Mientras `en_toma(t)`, no dibujes en `B` lo que irá al frente: la toma lo tapa. Pasa la palabra grande abajo con `line` o `letra_video`.
+- Un texto que dura más que la toma brinca de lugar. Termina la toma y el texto al mismo tiempo.
+- `clip("nombre", segundo)` da el cuadro para tarjetas (`recuadro`) o letras (`letra_video`).
 
 ## Cuidados
 

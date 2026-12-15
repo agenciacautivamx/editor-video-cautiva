@@ -75,6 +75,18 @@ def repetidas(W, ventana=14):
         if hit: R.append((i, hit[1], " ".join(W[i:i + hit[0]]))); i += hit[0]
         else: i += 1
     return R
+def tropiezos(W, x):
+    """dónde se trabó al hablar: silencio a media frase o palabra corta que dura de más. Whisper corrige el texto, pero no puede esconder el tiempo"""
+    db = niveles(x); um = umbral_auto(db)[0]; R = []
+    for i, w in enumerate(W):
+        if not norm(w["w"]): continue
+        n = len(norm(w["w"])); d = w["e"] - w["s"]; v = db[int(w["s"] * 100) + 3:int(w["e"] * 100)] < um; k = m = 0
+        for q in v: k = k + 1 if q else 0; m = max(m, k)
+        fin = w["w"][-1] in ".?!,:;…"; nota = []
+        if m >= 30 and not fin and i and W[i - 1]["w"][-1] not in ".?!,:;…": nota.append(f"silencio de {m / 100:.2f} s a media frase")
+        if d > .42 + .05 * n and not fin and i: nota.append(f"dura {d:.2f} s")
+        if nota: R.append((w["s"], " ".join(z["w"] for z in W[max(0, i - 2):i + 3]), w["w"], ", ".join(nota)))
+    return R
 def marcar(T, W):
     """la ÚLTIMA toma gana; lo que quedó en medio solo se descarta si es un pedazo suelto"""
     for i in range(len(T)):
@@ -94,6 +106,8 @@ if __name__ == "__main__":
         s, _ = m.transcribe(x, language=a.idioma, word_timestamps=True, condition_on_previous_text=False, initial_prompt=a.pista)
         W = [{"w": w.word.strip(), "s": round(w.start, 2), "e": round(w.end, 2)} for g in s for w in g.words]; guardar(P / "palabras.json", W)
         print(" ".join(f"{w['w']}@{w['s']}" for w in W)); L = [w for w in W if w["e"] - w["s"] > .9]
+        Z = tropiezos(W, x)
+        if Z: print("\nPOSIBLES TROPIEZOS (aunque el texto se lea bien): revisa cada uno; si se trabó, usa otra toma o quita la frase"); [print(f"  {s:6.2f} «{w}» en «{c}»: {n}") for s, c, w, n in Z]
         if L: print("\nOJO, palabras estiradas (>0.9 s): suelen esconder una repetición o un silencio:", [(w["w"], w["s"]) for w in L])
         sys.exit()
     T = trozos(x, m, a.umbral, a.union, a.idioma, a.pista, True); W = [palabras(t["texto"]) for t in T]

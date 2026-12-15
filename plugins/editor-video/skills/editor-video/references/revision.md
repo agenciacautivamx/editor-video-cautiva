@@ -17,6 +17,7 @@
 - [ ] Último cuadro digno: ojos abiertos, llamado a la acción legible al menos 1.5 s.
 - [ ] Cada apoyo visual corresponde a la frase.
 - [ ] Si hubo referencia, ficha comparada.
+- [ ] `correcciones.md` completa.
 
 **Di lo que no se comprobó.** No se puede oír: la armonía entre música y voz la confirma la persona. Nunca digas "quedó perfecto" por el solo hecho de que el programa no marcó errores.
 

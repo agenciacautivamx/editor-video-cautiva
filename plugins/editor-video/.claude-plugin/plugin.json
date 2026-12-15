@@ -1,7 +1,7 @@
 {
   "name": "editor-video",
   "displayName": "Editor de video Cautiva",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Edita reels y videos con After Effects, Premiere y animación propia: quita errores al hablar, replica referencias y usa Flow o Magnific para IA.",
   "author": {
     "name": "Agencia Cautiva"

@@ -15,6 +15,8 @@ Habla en español sencillo. La persona suele ser creativa, no programadora: no l
 
 1. Conexiones → 2. Encargo y referencias → 3. Corte sin repeticiones → 4. Diseño → 5. Planos con IA (si hacen falta) → 6. Animación → 7. Sonido → 8. Revisión → 9. Entrega
 
+**Antes de empezar cada video lee `references/correcciones.md`** y repásala otra vez antes de entregar. Son errores que ya nos corrigieron; volver a cometer uno es lo que más molesta.
+
 ### 1. Conexiones (al empezar)
 
 Corre `uv run "$S/doctor.py"`. Si falta `uv`, ve a `references/conexiones.md`.
@@ -50,6 +52,8 @@ uv run "$S/verificar.py" PROY/corte.mov PROY/qa_corte     # vuelve a escuchar el
 uv run "$S/transcribir.py" palabras PROY/corte.mov PROY    # tiempos para animar
 ```
 
+El último paso enlista POSIBLES TROPIEZOS: el transcriptor escribe la frase bien aunque la persona se haya trabado, pero el tiempo la delata. Revísalos uno por uno.
+
 La propuesta es automática y se equivoca: una anáfora ("sin contexto, sin rol, sin ejemplo") no es un error, y una toma repetida con otras palabras puede pasar sin marcar. Lee el texto seguido, como guion. No animes hasta que el corte esté limpio, porque todos los tiempos dependen de él.
 
 ### 4. Diseño
@@ -58,6 +62,7 @@ Haz una tabla breve: segundo, frase, idea visual, entrada, sonido. Reglas que ap
 
 - **Los primeros 8 segundos mandan.** Cambio visual fuerte desde el primer segundo, sin intro ni logo.
 - **Cada apoyo visual muestra lo que se está diciendo en ese momento.** Nada de banco genérico de relleno. Si se menciona una marca o aplicación, se ve esa.
+- **La persona no sale todo el tiempo.** Entre 35 y 50 % del video va con material real a pantalla completa (`apoyos.py` para escogerlo, `TOMAS` para ponerlo; ver `references/motor.md`). Pregunta una vez dónde está el material de clientes y detrás de cámaras.
 - **Nada repetido**: no uses el mismo recurso dos veces seguidas.
 - **Zona segura** (vertical 1080x1920): nada importante arriba de y=200 ni debajo de y=1500; subtítulos alrededor de y=1330 y hasta 860 px de ancho; no tapes la cara; evita la orilla derecha, ahí van los botones.
 - **Logo una sola vez**, al final, chico y detrás de la persona. Que no aparezca y desaparezca.
@@ -78,7 +83,7 @@ Solo donde la grabación no alcance. Lee `references/flow-y-magnific.md`. Antes 
 
 Se combinan: el corte siempre sale del paso 3, y cualquier animación puede ir como capa en Premiere. Si piden "en After" o "en Premiere", usa ese.
 
-Revisa muestras en hojas de cuadros **antes** de hacer el render completo, y corre `motor.py PROY revisar`: encuentra palabras encimadas. El recorte no debe temblar; cómo lograrlo está en `references/motor.md`.
+Revisa muestras en hojas de cuadros **antes** de hacer el render completo, y corre `motor.py PROY revisar`: encuentra palabras encimadas, cortes sin tapar, tomas repetidas y tramos largos con la persona sola. El recorte no debe temblar; cómo lograrlo está en `references/motor.md`.
 
 ### 7. Sonido
 
@@ -86,10 +91,10 @@ Revisa muestras en hojas de cuadros **antes** de hacer el render completo, y cor
 
 ### 8. Revisión
 
-`uv run "$S/verificar.py" PROY/final.mp4 PROY/qa` y sigue `references/revision.md`. Mira las hojas de verdad: abre las imágenes y recorre cuadro por cuadro las transiciones. Di con claridad lo que no puedes comprobar: no oyes el audio, solo mides volumen y lees la transcripción.
+`uv run "$S/verificar.py" PROY/final.mp4 PROY/qa` y sigue `references/revision.md` y `references/correcciones.md`. Mira las hojas de verdad: abre las imágenes y recorre cuadro por cuadro las transiciones. Di con claridad lo que no puedes comprobar: no oyes el audio, solo mides volumen y lees la transcripción.
 
 ### 9. Entrega
 
 Entrega **solo lo que pidieron**, normalmente el MP4, con el nombre y la carpeta acordados. Comprueba que la copia quedó completa. Renombra o mueve las grabaciones originales únicamente si la persona lo pidió. Si tiene la costumbre de marcar las usadas, el formato es `USADO <código> <TEMA>.MP4`.
 
-Cuando te corrijan algo, arréglalo en todo el video y no solo en ese segundo, y anota la preferencia en `~/.editor-video/config.json` (`"preferencias": [...]`). Léelas al empezar cada video.
+Cuando te corrijan algo, arréglalo en todo el video y no solo en ese segundo, agrégalo a `references/correcciones.md` y anota la preferencia en `~/.editor-video/config.json` (`"preferencias": [...]`). Léelas al empezar cada video.
