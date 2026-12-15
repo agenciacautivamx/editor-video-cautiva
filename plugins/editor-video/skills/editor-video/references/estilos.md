@@ -63,6 +63,15 @@ Sirve para servicios que se explican paso a paso, médicos y tecnología. Se ve 
 - Solo fotos de la sala de prensa de la marca o imágenes publicadas por ella; avisa su origen. Revisa la fecha: si la campaña ya pasó, dilo antes de publicar.
 - Una página no debe deslizarse si la toma anterior también tapaba a la persona: se asoma un instante.
 
+## I. Foco y vidrio (casos de clientes, resultados con datos)
+
+- Set a gris (`--luz grafito`) y un solo acento lima. Palabra fuerte con degradado de blanco a lima que sube letra por letra desde una línea invisible y un brillo que la recorre; subtítulos en minúsculas.
+- Páginas negras con un foco suave del color del acento, signos `+` discretos y paneles de vidrio oscuro con filo de luz.
+- La prueba se muestra de verdad: muro de portadas publicadas de varios clientes, calendario del mes con cada portada en el día en que salió (la fecha suele venir en el nombre del archivo), agenda con fecha, hora y formato tomada del archivo del cliente. No inventes cifras ni días.
+- Revisa cada portada antes de ponerla: hay plantillas que se quedaron con textos de ejemplo.
+- Cada cliente mencionado aparece: su toma, su logo en placa de vidrio o su calendario. El nombre se confirma en contratos, carpetas o planeaciones antes de escribirlo.
+- Cierre: dos botones (seguir y escribir) y un cursor que pulsa el primero.
+
 ## Errores que ya nos corrigieron
 
 | Pasó | Qué hacer |
